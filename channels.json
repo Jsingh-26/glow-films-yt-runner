@@ -2,6 +2,15 @@
   "glowfilms": {
     "channelId": "UCgCAOt1sETMx0ygwXScsYKw",
     "secret": "YT_REFRESH_GLOWFILMS",
-    "reportTypes": ["channel_reach_basic_a1"]
+    "reportTypes": [
+      "channel_reach_basic_a1"
+    ]
+  },
+  "aiwa": {
+    "channelId": "UCzaWAuW7fkwJnCLMYiTQYpA",
+    "secret": "YT_REFRESH_AIWA",
+    "reportTypes": [
+      "channel_reach_basic_a1"
+    ]
   }
 }
