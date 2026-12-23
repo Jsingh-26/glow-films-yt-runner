@@ -26,12 +26,13 @@ const get = async (u, t) => { const r = await fetch(u, { headers: { Authorizatio
         if (!r.ok) throw new Error('create job failed ' + r.status);
         job = await r.json(); console.log('created job', job.id, rt);
       } else console.log('job exists', job.id, rt);
-      const reports = (await (await get(`${API}/jobs/${job.id}/reports`, t)).json()).reports || [];
+      const reports = []; let pt = '';
+      do { const j = await (await get(`${API}/jobs/${job.id}/reports?pageSize=100${pt ? '&pageToken=' + encodeURIComponent(pt) : ''}`, t)).json(); reports.push(...(j.reports || [])); pt = j.nextPageToken || ''; } while (pt);
       console.log(name, rt, 'reports listed:', reports.length);
       const dir = path.join(process.env.DATA_ROOT || 'data', name, rt); fs.mkdirSync(dir, { recursive: true });
       for (const rep of reports) {
-        const f = path.join(dir, `${rep.startTime.slice(0, 10)}_${rep.id}.csv`);
-        if (fs.existsSync(f)) continue;
+        if (fs.readdirSync(dir).some((n) => n.endsWith('_' + rep.id + '.csv'))) continue;
+        const f = path.join(dir, `${rep.startTime.slice(0, 10)}_${rep.createTime.replace(/[-:]/g, '').slice(0, 13)}_${rep.id}.csv`);
         fs.writeFileSync(f, Buffer.from(await (await get(rep.downloadUrl, t)).arrayBuffer()));
         console.log('saved', f);
       }
