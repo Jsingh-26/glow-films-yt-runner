@@ -28,6 +28,7 @@ jobs:
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_GLOWFILMS: ${{ secrets.YT_REFRESH_GLOWFILMS }}
           YT_REFRESH_AIWA: ${{ secrets.YT_REFRESH_AIWA }}
+          YT_REFRESH_GLOWTOONS: ${{ secrets.YT_REFRESH_GLOWTOONS }}
         run: node scripts/fetch.js
       - name: Commit new files to the private data repo
         working-directory: data-repo

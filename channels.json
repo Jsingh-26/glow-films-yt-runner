@@ -12,5 +12,12 @@
     "reportTypes": [
       "channel_reach_basic_a1"
     ]
+  },
+  "glowtoons": {
+    "channelId": "UCmFg7Fl_y1umOrv4Q94gjEA",
+    "secret": "YT_REFRESH_GLOWTOONS",
+    "reportTypes": [
+      "channel_reach_basic_a1"
+    ]
   }
 }
