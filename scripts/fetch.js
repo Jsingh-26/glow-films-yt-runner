@@ -9,7 +9,15 @@ const token = async (refresh) => {
   if (!r.access_token) throw new Error('token refresh failed: ' + (r.error || ''));
   return r.access_token;
 };
-const get = async (u, t) => { const r = await fetch(u, { headers: { Authorization: 'Bearer ' + t } }); if (!r.ok) throw new Error(`${r.status} ${u.split('?')[0]}`); return r; };
+// YouTube allows about 60 downloads a minute: on a 429, wait a minute and try again, three times at most.
+const get = async (u, t) => {
+  for (let i = 0; ; i++) {
+    const r = await fetch(u, { headers: { Authorization: 'Bearer ' + t } });
+    if (r.ok) return r;
+    if (r.status !== 429 || i === 3) throw new Error(`${r.status} ${u.split('?')[0]}`);
+    console.log('speed limit, waiting a minute'); await new Promise((ok) => setTimeout(ok, 62000));
+  }
+};
 // Watch time, subscribers and hold per channel, straight from the Analytics API. Saves to the private data repo.
 // The logs of this public repo are open to everyone: never print a number from here.
 const AN = 'https://youtubeanalytics.googleapis.com/v2/reports';
