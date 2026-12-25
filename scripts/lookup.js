@@ -44,6 +44,6 @@ if (searches > 10) fail('at most 10 searches per run (the project has 100 a day)
   fs.mkdirSync(dir, { recursive: true });
   const file = stamp + '-' + NAME + '.json';
   fs.writeFileSync(path.join(dir, file), JSON.stringify({ ran_at: new Date().toISOString(), search_calls: searches, other_units: units, results }, null, 2));
-  console.log('saved lookups/' + file + ' (' + results.length + ' results, ~' + units + ' units, ' + failed + ' failed)');
+  console.log('saved lookups/' + file + ' (' + results.length + ' results, ' + searches + ' searches, ' + units + ' other units, ' + failed + ' failed)');
   if (failed) process.exitCode = 1;
 })().catch(() => fail('network error'));
