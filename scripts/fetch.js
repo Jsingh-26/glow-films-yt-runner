@@ -10,11 +10,37 @@ const token = async (refresh) => {
   return r.access_token;
 };
 const get = async (u, t) => { const r = await fetch(u, { headers: { Authorization: 'Bearer ' + t } }); if (!r.ok) throw new Error(`${r.status} ${u.split('?')[0]}`); return r; };
+// Watch time, subscribers and hold per channel, straight from the Analytics API. Saves to the private data repo.
+// The logs of this public repo are open to everyone: never print a number from here.
+const AN = 'https://youtubeanalytics.googleapis.com/v2/reports';
+const day = (n) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
+const summary = async (name, id, t) => {
+  const out = { channelId: id, made: new Date().toISOString(), from: day(365), to: day(0), errors: [] };
+  const q = async (key, p) => {
+    const r = await fetch(`${AN}?${new URLSearchParams({ ids: `channel==${id}`, startDate: day(365), endDate: day(0), ...p })}`, { headers: { Authorization: 'Bearer ' + t } });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { const why = `${key}: ${r.status} ${j.error?.errors?.[0]?.reason || ''}`; out.errors.push(why); console.log(name, 'summary part failed,', why); return null; }
+    const h = (j.columnHeaders || []).map((c) => c.name);
+    return (j.rows || []).map((row) => Object.fromEntries(row.map((v, i) => [h[i], v])));
+  };
+  const base = 'views,engagedViews,estimatedMinutesWatched';
+  out.totals = await q('totals', { metrics: base + ',subscribersGained,subscribersLost,likes,comments' });
+  out.byType = await q('byType', { metrics: base, dimensions: 'creatorContentType' });
+  out.last10Days = await q('last10Days', { metrics: base + ',subscribersGained,subscribersLost', startDate: day(10) });
+  out.traffic = await q('traffic', { metrics: 'views,estimatedMinutesWatched', dimensions: 'insightTrafficSourceType', sort: '-views' });
+  out.videos = await q('videos', { metrics: base + ',averageViewDuration,averageViewPercentage,subscribersGained', dimensions: 'video', sort: '-estimatedMinutesWatched', maxResults: '50' });
+  out.hold = {};
+  for (const v of (out.videos || []).slice(0, 8)) out.hold[v.video] = await q('hold', { metrics: 'audienceWatchRatio,relativeRetentionPerformance', dimensions: 'elapsedVideoTimeRatio', filters: `video==${v.video}` });
+  const dir = path.join(process.env.DATA_ROOT || 'data', name); fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'summary.json'), JSON.stringify(out, null, 1) + '\n');
+  console.log(name, 'summary saved, parts failed:', out.errors.length);
+};
 (async () => {
   for (const [name, ch] of Object.entries(chans)) {
     const refresh = process.env[ch.secret];
     if (!refresh) { console.log('skip', name, '(no secret yet)'); continue; }
     const t = await token(refresh);
+    await summary(name, ch.channelId, t).catch((e) => console.log(name, 'summary failed:', e.message));
     const types = (await (await get(`${API}/reportTypes`, t)).json()).reportTypes || [];
     console.log(name, 'available report types:', types.map((x) => x.id).join(', '));
     let jobs = (await (await get(`${API}/jobs`, t)).json()).jobs || [];
