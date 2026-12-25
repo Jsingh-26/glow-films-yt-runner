@@ -37,6 +37,7 @@ const summary = async (name, id, t) => {
   out.last10Days = await q('last10Days', { metrics: base + ',subscribersGained,subscribersLost', startDate: day(10) });
   out.traffic = await q('traffic', { metrics: 'views,estimatedMinutesWatched', dimensions: 'insightTrafficSourceType', sort: '-views' });
   out.videos = await q('videos', { metrics: base + ',averageViewDuration,averageViewPercentage,subscribersGained', dimensions: 'video', sort: '-estimatedMinutesWatched', maxResults: '50' });
+  out.impressions = await q('impressions', { metrics: 'videoThumbnailImpressions,videoThumbnailImpressionsClickRate', dimensions: 'video', sort: '-videoThumbnailImpressions', maxResults: '50' });
   out.hold = {};
   for (const v of (out.videos || []).slice(0, 8)) out.hold[v.video] = await q('hold', { metrics: 'audienceWatchRatio,relativeRetentionPerformance', dimensions: 'elapsedVideoTimeRatio', filters: `video==${v.video}` });
   const dir = path.join(process.env.DATA_ROOT || 'data', name); fs.mkdirSync(dir, { recursive: true });
@@ -62,7 +63,7 @@ const summary = async (name, id, t) => {
       } else console.log('job exists', job.id, rt);
       const reports = []; let pt = '';
       do { const j = await (await get(`${API}/jobs/${job.id}/reports?pageSize=100${pt ? '&pageToken=' + encodeURIComponent(pt) : ''}`, t)).json(); reports.push(...(j.reports || [])); pt = j.nextPageToken || ''; } while (pt);
-      console.log(name, rt, 'reports listed:', reports.length);
+      console.log(name, rt, 'reports listed:', reports.length, 'for channel', (reports[0]?.downloadUrl || '').match(/CHANNEL\/([\w-]+)/)?.[1] || '?');
       const dir = path.join(process.env.DATA_ROOT || 'data', name, rt); fs.mkdirSync(dir, { recursive: true });
       for (const rep of reports) {
         if (fs.readdirSync(dir).some((n) => n.endsWith('_' + rep.id + '.csv'))) continue;
