@@ -1,0 +1,45 @@
+name: youtube-lookup
+on:
+  workflow_dispatch:
+    inputs:
+      requests:
+        description: 'JSON array of read-only requests, e.g. [{"endpoint":"channels","params":{"part":"snippet,statistics","id":"UC..."}}]. endpoint = search | videos | channels'
+        required: true
+        type: string
+      name:
+        description: 'Short label for the answer file name'
+        required: false
+        default: 'lookup'
+        type: string
+permissions:
+  contents: read
+concurrency: lookup
+jobs:
+  lookup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: Jsingh-26/glow-films-yt-reports
+          token: ${{ secrets.DATA_REPO_TOKEN }}
+          path: data-repo
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run look-ups
+        env:
+          DATA_ROOT: data-repo
+          YT_LOOKUP_KEY: ${{ secrets.YT_LOOKUP_KEY }}
+          LOOKUP_REQUESTS: ${{ inputs.requests }}
+          LOOKUP_NAME: ${{ inputs.name }}
+        run: node scripts/lookup.js
+      - name: Commit answers to the private reports repo
+        if: always()
+        working-directory: data-repo
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add lookups
+          git diff --cached --quiet || (git commit -m "Add YouTube look-up answer" && git pull --rebase -q && git push -q)
